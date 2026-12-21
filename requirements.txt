@@ -1,0 +1,1 @@
+# ViNorm cần Python 3.10+. Bước chuẩn bị dữ liệu chỉ dùng thư viện chuẩn.
