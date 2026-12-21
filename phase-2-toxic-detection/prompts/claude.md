@@ -1,0 +1,1 @@
+Đọc PROJECT_CONTEXT.md, RESEARCH_DESIGN.md và PROGRESS.md ở thư mục cha và Phase 2. Soạn nháp phần “Phát hiện nội dung độc hại” theo mẫu UIT. Ghi nguồn theo DBLP, tách kết quả dự kiến khỏi số đo thực nghiệm và không tự tạo số liệu.

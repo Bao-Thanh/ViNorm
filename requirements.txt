@@ -1,1 +1,1 @@
-# ViNorm cần Python 3.10+. Bước chuẩn bị dữ liệu chỉ dùng thư viện chuẩn.
+# Python 3.10+. Hai bộ chuyển đổi CSV và kiểm thử chỉ dùng thư viện chuẩn.

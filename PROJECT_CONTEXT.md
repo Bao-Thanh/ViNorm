@@ -1,9 +1,9 @@
-# Bối cảnh đề tài
+# Bối cảnh nghiên cứu
 
-Nguyễn Lê Bảo Thanh · MSHV 26848206 · Cao học Khoa học máy tính UIT · Phương pháp nghiên cứu khoa học · Hạn nộp dự kiến 20/01/2027.
+**Nghiên cứu ảnh hưởng của chuẩn hóa văn bản đến hiệu quả phát hiện nội dung độc hại trong bình luận tiếng Việt**
 
-Tên tiếng Việt theo README. Tên tiếng Anh dự kiến là *Vietnamese Non-standard Text Normalization Using Transformers with an Entity Preservation Mechanism*.
+Nguyễn Lê Bảo Thanh · MSHV 26848206 · UIT · CS2205.AUG2026 · Hạn nộp 20/01/2027
 
-Tình huống ứng dụng là xử lý bình luận chăm sóc khách hàng. Một câu có thể dễ đọc hơn sau chuẩn hóa nhưng mất giá trị tra cứu nếu mô hình sửa mã đơn. Phạm vi ban đầu gồm mã đơn, số tiền, ngày giờ và tên tài khoản. Tên người cần đánh giá riêng nếu đủ dữ liệu có nhãn.
+Một bình luận có thể đồng thời khen sản phẩm và xúc phạm nhân viên. Mục tiêu ứng dụng là hỗ trợ kiểm duyệt viên ưu tiên bình luận cần xem xét. Giữ nguyên văn bản gốc để người dùng đối chiếu. Không tự động xóa bình luận.
 
-Sản phẩm học phần là đề cương theo mẫu, slide và poster. Phân biệt kết quả dự kiến với kết quả đã đo. Giữ nguyên dữ liệu nguồn và ghi rõ nguồn cho từng nhận định nghiên cứu.
+Đề cương tập trung vào phân loại ở mức bình luận. Chuẩn hóa có thể thay đổi vị trí ký tự nên các nhãn vị trí của ViHOS chỉ áp dụng cho câu gốc. Chưa có kết quả thực nghiệm.

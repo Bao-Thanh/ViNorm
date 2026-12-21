@@ -1,1 +1,0 @@
-Đọc PROJECT_CONTEXT.md, RESEARCH_DESIGN.md và PROGRESS.md. Soạn từng phần đề cương theo mẫu UIT bằng tiếng Việt, dùng thì dự kiến. Liên kết mục tiêu với phương pháp và phép đo. Ghi nguồn theo DBLP. Đánh dấu nội dung cần xác minh, không tự tạo số liệu. Chờ duyệt đề cương trước khi rút gọn thành slide và poster.

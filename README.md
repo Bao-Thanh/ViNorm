@@ -1,38 +1,37 @@
-# ViNorm
+# ViNorm-Toxicity
 
-**Nghiên cứu phương pháp chuẩn hóa văn bản tiếng Việt phi chuẩn dựa trên Transformer kết hợp cơ chế bảo toàn thực thể**
+**Nghiên cứu ảnh hưởng của chuẩn hóa văn bản đến hiệu quả phát hiện nội dung độc hại trong bình luận tiếng Việt**
 
-Nguyễn Lê Bảo Thanh · 26848206 · UIT · CS2205.AUG2026
+Nguyễn Lê Bảo Thanh · 26848206 · Cao học Khoa học máy tính UIT · CS2205.AUG2026
 
-Mục tiêu là chuẩn hóa cách viết tắt, tiếng lóng và lỗi viết trong bình luận tiếng Việt, đồng thời giữ nguyên thông tin người dùng cần bảo vệ.
+Khi người dùng viết “nv tư vấn nguuu quá”, việc đổi “nv” thành “nhân viên” và “nguuu” thành “ngu” có giúp phát hiện lời xúc phạm không? Nghiên cứu cũng đo xem chuẩn hóa có làm tăng số lần cảnh báo nhầm bình luận sạch hay không.
 
-| Ví dụ tự tạo | Nội dung |
-|---|---|
-| Đầu vào | mik ko đổi đơn DH-082 đâu nha |
-| Đầu ra mong muốn | mình không đổi đơn DH-082 đâu nha |
-| Mã cần giữ | DH-082 |
+## Hai phần nghiên cứu và một ứng dụng
 
-## Bắt đầu trong VS Code
+| Thư mục | Công việc dự kiến | Dữ liệu | Paper |
+|---|---|---|---|
+| [01 · Chuẩn hóa](phase-1-normalization/) | Xây dựng từ điển và tinh chỉnh BARTpho | [ViLexNorm](https://github.com/ngxtnhi/ViLexNorm/tree/main/data) | [EACL 2024](https://aclanthology.org/2024.eacl-long.85.pdf) |
+| [02 · Phát hiện nội dung độc hại](phase-2-toxic-detection/) | Tinh chỉnh PhoBERT và so sánh ba cách xử lý đầu vào | [ViHOS](https://github.com/phusroyal/ViHOS/tree/master/data) | [EACL 2023](https://aclanthology.org/2023.eacl-main.47.pdf) |
+| [03 · Ứng dụng demo](phase-3-demo/) | So sánh dự đoán trên cùng một bình luận | Dùng kết quả hai phase trước | Chưa triển khai |
 
-Mở thư mục ViNorm. Dùng Python 3.10 trở lên. Tải các CSV train, dev và test từ [ViLexNorm](https://github.com/ngxtnhi/ViLexNorm) vào data/raw/. Có thể giữ thư mục con. Trong terminal tại thư mục gốc, chạy lần lượt
+## Chạy trên máy cá nhân
+
+Dùng Python 3.10 trở lên. Hai chương trình chuẩn bị dữ liệu chỉ dùng thư viện chuẩn. Mở README từng phase để tải đúng ba CSV vào thư mục `data/raw/` tương ứng. Từ thư mục gốc của repo, chạy các lệnh sau khi đã có dữ liệu.
 
 ```powershell
-python -m unittest discover -s data/process -v
-python data/process/generate.py
+python phase-1-normalization/data/process/generate.py
+python phase-2-toxic-detection/data/process/generate.py
 ```
 
-Lệnh đầu chỉ kiểm tra bằng dữ liệu giả trong thư mục tạm. Lệnh sau tạo các tệp JSONL và thống kê ở data/experiment/. Xem [quy ước dữ liệu](data/README.md).
+Mỗi phase ghi train.jsonl, dev.jsonl, test.jsonl và manifest.json vào **data/experiment/** của chính nó. Git bỏ qua dữ liệu nguồn, dữ liệu xuất, dự đoán thô và checkpoint. Chỉ các tệp .gitkeep được giữ để tạo thư mục khi clone.
 
-## Thư mục
+Nếu bạn dùng bản ViNorm cũ, hãy sao lưu dữ liệu cục bộ trước khi cập nhật. Sau khi cập nhật, chuyển CSV ViLexNorm từ data/raw/ cũ vào phase-1-normalization/data/raw/. Không trộn CSV hai bộ dù chúng trùng tên.
 
-| Đường dẫn | Công việc |
-|---|---|
-| data/ | Lưu nguồn, xử lý và xuất các tập dữ liệu |
-| src/ | Cài đặt phương pháp, huấn luyện và đánh giá |
-| notebooks/ | Khảo sát dữ liệu, phân tích lỗi |
-| results/ | Bảng tổng hợp, biểu đồ và dự đoán cục bộ trong raw/ |
-| dashboard/ | Demo so sánh kết quả |
-| prompts/ | Hướng dẫn hỗ trợ viết đề cương |
-| docs/ | Đề cương, slide và poster |
+## Kiểm thử không cần tải dataset
 
-Xem [thiết kế nghiên cứu](RESEARCH_DESIGN.md) và [tiến độ](PROGRESS.md). Hiện chỉ phần chuẩn bị dữ liệu có mã chạy được.
+```powershell
+python -m unittest discover -s phase-1-normalization/data/process -v
+python -m unittest discover -s phase-2-toxic-detection/data/process -v
+```
+
+Xem [thiết kế nghiên cứu](RESEARCH_DESIGN.md), [bối cảnh](PROJECT_CONTEXT.md) và [tiến độ](PROGRESS.md). Cả ba phase có cùng cấu trúc. Tài liệu của từng phase nằm trong docs/proposal, docs/slides và docs/poster của phase đó.
