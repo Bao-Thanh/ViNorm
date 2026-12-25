@@ -65,3 +65,23 @@ python -m unittest discover -s src -v
 ```
 
 Xem [phương pháp đo](RESEARCH_DESIGN.md) và [hướng dẫn tích hợp](src/README.md).
+
+## Kiểm tra test.jsonl và đánh giá lại mà không train
+
+Chạy từ phase-1-normalization. Mặc định dùng CPU và các checkpoint có sẵn, kèm E0 để đối chiếu. Nếu chỉ định rõ phương pháp mà chưa có checkpoint thì lệnh báo lỗi.
+
+```powershell
+# Kiểm tra JSON, ID trùng, trường thiếu hoặc rỗng
+python src/test.py --check-only
+
+# Kiểm tra toàn bộ file, chỉ dự đoán 5 câu đầu
+python src/test.py --methods E1 E3 --limit 5
+
+# Chạy toàn bộ test với các checkpoint có sẵn
+python src/test.py
+
+# Chọn riêng mô hình
+python src/test.py --method E3
+```
+
+Mở report.html theo đường dẫn in ở cuối terminal để so sánh câu gốc, câu chuẩn và từng dự đoán. Có thể tìm từ khóa và lọc riêng các câu chưa khớp. Điểm được lưu ở metrics.json cạnh báo cáo. Các lần chạy lại cùng nhóm phương pháp thay thế báo cáo trong results/raw/test/ hoặc results/raw/preview/ nếu có --limit. Các tệp này không được đưa lên Git. Lệnh không thay đổi checkpoint hay metrics.json khi train.
