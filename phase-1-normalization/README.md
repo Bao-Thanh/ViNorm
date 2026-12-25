@@ -12,13 +12,56 @@ Tải ba tệp vào `data/raw/` của phase này.
 - [dev.csv](https://raw.githubusercontent.com/ngxtnhi/ViLexNorm/main/data/dev.csv)
 - [test.csv](https://raw.githubusercontent.com/ngxtnhi/ViLexNorm/main/data/test.csv)
 
-## Chạy từ thư mục phase
+## Chạy từ thư mục phase-1-normalization
+
+Dùng Python 3.10–3.12. Đặt ba CSV trong `data/raw/ViLexNorm/data/` như khi giải nén kho ViLexNorm. Mỗi tập chỉ được xuất hiện một lần trong raw. Nếu đã có checkpoint, có thể chuyển thẳng sang bước nạp mô hình.
+
+### E1 · Từ điển học từ dữ liệu
+
+```powershell
+python data/process/generate.py
+python src/train.py --method E1 --test
+```
+
+Không cần cài thư viện khác. Kết quả nằm ở `checkpoints/E1/dictionary.json`.
+
+### E3 · Transformer nhỏ chạy trên CPU (thí nghiệm bổ sung)
+
+```powershell
+python -m pip install -r requirements.txt
+python src/train.py --method E3 --device cpu --epochs 8 --test
+```
+
+Giữ cả `config.json` và `model.safetensors` trong `checkpoints/E3/`. E3 chọn giữ nguyên hoặc chọn một trong tối đa ba cách viết đã gặp trong train. E3 không sinh cách viết mới ngoài các lựa chọn trên.
+
+### E2 · Tinh chỉnh BARTpho
+
+Cài requirements.txt như trên. Với [vinai/bartpho-syllable-base](https://huggingface.co/vinai/bartpho-syllable-base), đăng nhập Hugging Face và đọc điều kiện chia sẻ thông tin trước khi chấp nhận nếu đồng ý. Dùng chính tài khoản đã được cấp quyền trong terminal. Không ghi token vào mã hoặc Git.
+
+```powershell
+python -c "from huggingface_hub import login; login()"
+python src/train.py --method E2 --device cuda --batch-size 2 --epochs 3 --test
+```
+
+Kiểm tra CUDA bằng `python -c "import torch; print(torch.cuda.is_available())"`. Có thể dùng --device cpu nhưng sẽ lâu. Nếu đã tải mô hình gốc về máy, dùng --base-model kèm đường dẫn thư mục để nạp cục bộ. Khi thiếu bộ nhớ giảm --batch-size xuống 1.
+
+Mô hình, tokenizer và cấu hình được lưu ở `checkpoints/E2/`. Chỉ sử dụng thư mục do BARTpho đã huấn luyện tạo ra cho E2. Huấn luyện cắt câu ở 256 token. Khi suy luận, đầu vào vượt giới hạn ngữ cảnh của mô hình sẽ báo lỗi, đầu ra giới hạn 255 token mới.
+
+### Nạp mô hình từ Phase 2
+
+Từ thư mục Phase 1, chạy lệnh dưới đây sau khi có E1 và E3. Thêm E2 vào --methods khi đã huấn luyện BARTpho.
+
+```powershell
+python ../phase-2-toxic-detection/src/normalize.py --methods E1 E3 --text "mình ko thích cách nói chuyện này"
+```
+
+Các checkpoint được nạp offline. Mỗi lần train sẽ cập nhật thư mục tương ứng. Sao lưu thư mục trước nếu muốn giữ lần chạy cũ. Mặc định chỉ báo điểm dev. Thêm --test để đo trên test sau khi cố định cấu hình. Điểm nằm ở metrics.json trong từng thư mục checkpoint. Git bỏ qua toàn bộ checkpoints.
+
+### Kiểm thử
 
 ```powershell
 python -m unittest discover -s data/process -v
-python data/process/generate.py
+python -m unittest discover -s src -v
 ```
 
-Xem [định dạng đầu ra](data/README.md). Phần huấn luyện chưa triển khai.
-
-[Thiết kế chung](../RESEARCH_DESIGN.md) · [Tiến độ phase](PROGRESS.md)
+Xem [phương pháp đo](RESEARCH_DESIGN.md) và [hướng dẫn tích hợp](src/README.md).

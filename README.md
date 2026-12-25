@@ -35,3 +35,14 @@ python -m unittest discover -s phase-2-toxic-detection/data/process -v
 ```
 
 Xem [thiết kế nghiên cứu](RESEARCH_DESIGN.md), [bối cảnh](PROJECT_CONTEXT.md) và [tiến độ](PROGRESS.md). Cả ba phase có cùng cấu trúc. Tài liệu của từng phase nằm trong docs/proposal, docs/slides và docs/poster của phase đó.
+
+## Dùng lại bộ chuẩn hóa trong Phase 2
+
+Xem [cách train và lưu](phase-1-normalization/README.md) và [cách nạp từ Phase 2](phase-2-toxic-detection/README.md). Các lệnh sau chạy tại thư mục gốc sau khi đã chuẩn bị ViLexNorm. E1 chỉ cần thư viện chuẩn Python.
+
+```powershell
+python phase-1-normalization/src/train.py --method E1
+python phase-2-toxic-detection/src/normalize.py --methods E1 --text "mình ko biết"
+```
+
+Các mô hình nằm ngoài Git trong phase-1-normalization/checkpoints/. E3 là thí nghiệm bổ sung, tách biệt với BARTpho E2.
