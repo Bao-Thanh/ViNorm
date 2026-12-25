@@ -16,6 +16,17 @@ Tải ba tệp vào `data/raw/` của phase này.
 
 Dùng Python 3.10–3.12. Đặt ba CSV trong `data/raw/ViLexNorm/data/` như khi giải nén kho ViLexNorm. Mỗi tập chỉ được xuất hiện một lần trong raw. Nếu đã có checkpoint, có thể chuyển thẳng sang bước nạp mô hình.
 
+### Bấm Run trong VS Code
+
+Chọn đúng môi trường Python, cài `python -m pip install -r requirements.txt` và chạy `data/process/generate.py` trước. Sau đó mở `src/train.py` và nhấn **Run Python File**. Không cần tham số.
+
+- E0 đánh giá nguyên văn trên dev, chỉ lưu metrics.json.
+- E1 học từ điển. E3 huấn luyện Transformer nhỏ trong 8 epoch trước khi tải E2.
+- E2 tinh chỉnh BARTpho trong 3 epoch. Cần có quyền tải model gốc như hướng dẫn bên dưới.
+- Mỗi lần chạy thành công sẽ thay thư mục checkpoint của phương pháp tương ứng. Lỗi ở một phương pháp không ngăn chạy các phương pháp còn lại. Khi có lỗi, Summary hiển thị FAILED và chương trình trả mã 1. Nếu checkpoint cũ vẫn còn, test.py sẽ nạp bản cũ.
+- Để chỉ dùng các model đã tải, bấm Run ở `src/test.py` thay vì `train.py`. Nếu chỉ cần chạy lại E2 dùng `python src/train.py --method E2`.
+- Có thể sửa số epoch riêng tại `DEFAULT_EPOCHS` trong train.py. Nếu truyền --epochs khi chạy ALL thì E2 và E3 cùng dùng số epoch đó.
+
 ### E1 · Từ điển học từ dữ liệu
 
 ```powershell

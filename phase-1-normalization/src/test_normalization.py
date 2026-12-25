@@ -2,6 +2,8 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import train
 from pathlib import Path
 
 from train import fit_dictionary
@@ -17,6 +19,29 @@ class TestNormalization(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.data = [{"original": "mình ko mua sp", "normalized": "mình không mua sản phẩm"}] * 3
+
+    def test_default_run_all_and_preserve_failed_checkpoint(self):
+        data = self.root / "data"
+        data.mkdir()
+        (data / "train.jsonl").write_text("fixture")
+        checkpoints = self.root / "checkpoints"
+        (checkpoints / "E2").mkdir(parents=True)
+        old = checkpoints / "E2" / "original"
+        old.write_text("saved")
+        with patch.object(train, "DATA", data), patch.object(train, "CHECKPOINTS", checkpoints), \
+             patch.object(train, "read_split", return_value=self.data), \
+             patch("bartpho.train_bart", side_effect=OSError("offline")) as bart, \
+             patch.object(train, "DEFAULT_EPOCHS", {"E2": 3, "E3": 1}):
+            (data / "dev.jsonl").touch()
+            with self.assertRaises(SystemExit) as status:
+                train.main([])
+            self.assertEqual(status.exception.code, 1)
+            bart.assert_called_once()
+        for method in ("E0", "E1", "E3"):
+            stats = json.loads((checkpoints / method / "metrics.json").read_text())
+            self.assertIn("dev", stats)
+            self.assertNotIn("test", stats)
+        self.assertEqual(old.read_text(), "saved")
 
     def test_alignment(self):
         self.assertEqual(align(self.data[0])[1], ["mình", "không", "mua", "sản phẩm"])
