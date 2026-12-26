@@ -5,8 +5,15 @@ from pathlib import Path
 import sys
 
 PHASE = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PHASE.parent / "phase-1-normalization" / "src"))
+sys.path.append(str(PHASE.parent / "phase-1-normalization" / "src"))
 from vinorm import Normalizer, CHECKPOINTS
+
+
+def load_normalizer(method, root=CHECKPOINTS, device="cpu"):
+    marker = Path(root) / f"{method}.incomplete"
+    if method != "E0" and marker.exists():
+        raise RuntimeError(f"Phase 1 incomplete: {marker}")
+    return Normalizer(method, root=root, device=device)
 
 
 def prepare(path, methods, device="cpu", root=CHECKPOINTS):
@@ -16,7 +23,7 @@ def prepare(path, methods, device="cpu", root=CHECKPOINTS):
     for method in dict.fromkeys(methods):
         if method == "E0":
             continue
-        predictions = Normalizer(method, root=root, device=device).batch(original)
+        predictions = load_normalizer(method, root=root, device=device).batch(original)
         for row, prediction in zip(result, predictions, strict=True):
             row[method] = prediction
     output = path.with_name(path.stem + "_normalized.jsonl")
@@ -41,7 +48,7 @@ if __name__ == "__main__":
         print("E0", args.text)
         for method in dict.fromkeys(args.methods):
             if method != "E0":
-                print(method, Normalizer(method, device=args.device)(args.text))
+                print(method, load_normalizer(method, device=args.device)(args.text))
     else:
         print(prepare(PHASE / "data" / "experiment" / (args.split + ".jsonl"),
                       args.methods, args.device))

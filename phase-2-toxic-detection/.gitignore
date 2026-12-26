@@ -30,3 +30,6 @@ dist/
 build/
 uploads/
 *.log
+
+/pretrained/phobert-base/*
+!/pretrained/phobert-base/.gitkeep
