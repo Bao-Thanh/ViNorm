@@ -1,4 +1,7 @@
 import json
+import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -88,12 +91,22 @@ class TestNormalization(unittest.TestCase):
                          ["", "aaaaa", " ".join(["mua"]*140)])
         self.assertEqual(norm("ko"), norm.batch(["ko"])[0])
 
+    def test_local_source_resolution(self):
+        local = self.root / "pretrained"
+        local.mkdir()
+        (local / ".gitkeep").touch()
+        with patch.object(train, "LOCAL_MODEL", local):
+            self.assertEqual(train.resolve_base_model(), train.HUB_MODEL)
+            (local / "config.json").write_text("{}")
+            with self.assertRaisesRegex(FileNotFoundError, "pytorch_model.bin"):
+                train.resolve_base_model()
+            self.assertEqual(train.resolve_base_model("custom/model"), "custom/model")
+
     def test_bart_offline(self):
         # Exercise the real seq2seq API on a tiny random mBART, never a released checkpoint.
         import sentencepiece as spm
         import torch
         from transformers import BartphoTokenizer, MBartConfig, MBartForConditionalGeneration
-        from bartpho import train_bart
         torch.set_num_threads(1)
         tiny = self.root / "tiny"
         tiny.mkdir()
@@ -107,6 +120,40 @@ class TestNormalization(unittest.TestCase):
         cfg = MBartConfig(vocab_size=len(tok), d_model=16, encoder_layers=1, decoder_layers=1,
                           encoder_attention_heads=1, decoder_attention_heads=1,
                           decoder_ffn_dim=32, encoder_ffn_dim=32, max_position_embeddings=32)
-        MBartForConditionalGeneration(cfg).save_pretrained(tiny)
-        train_bart(self.data, self.data, self.root / "E2", 1, "cpu", 2, tiny)
-        self.assertEqual(len(Normalizer("E2", self.root).batch(["ko", "mua"])), 2)
+        MBartForConditionalGeneration(cfg).save_pretrained(tiny, safe_serialization=False)
+        # Simulate the four manual downloads and both VS Code Run buttons.
+        phase = self.root / "thử nghiệm phase 1"
+        src = phase / "src"
+        shutil.copytree(PHASE / "src", src, ignore=shutil.ignore_patterns("__pycache__"))
+        folder = phase / "pretrained" / "bartpho-syllable-base"
+        folder.mkdir(parents=True)
+        for name in ("pytorch_model.bin", "config.json", "dict.txt", "sentencepiece.bpe.model"):
+            shutil.copyfile(tiny / name, folder / name)
+        data = phase / "data" / "experiment"
+        data.mkdir(parents=True)
+        for split in ("train", "dev", "test"):
+            lines = [json.dumps(dict(row, id=f"{split}-{i}")) for i, row in enumerate(self.data)]
+            (data / f"{split}.jsonl").write_text("\n".join(lines), encoding="utf8")
+
+        def run_script(script, expected=0):
+            proc = subprocess.run([sys.executable, str(src / script)], cwd=self.root,
+                                  env=dict(os.environ, HF_HUB_OFFLINE="1", OMP_NUM_THREADS="1",
+                                           CUDA_VISIBLE_DEVICES=""),
+                                  capture_output=True, encoding="utf8", errors="replace")
+            self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
+
+        run_script("train.py")
+        run_script("test.py")
+        result = phase / "results" / "raw" / "test" / "E0-E1-E2-E3"
+        metrics = result / "metrics.json"
+        scores = json.loads(metrics.read_text(encoding="utf8"))
+        self.assertEqual(set(scores["methods"]), {"E0", "E1", "E2", "E3"})
+        self.assertFalse(scores["errors"])
+        for method in scores["methods"]:
+            self.assertEqual(scores["methods"][method]["count"], 3)
+        (phase / "checkpoints" / "E2.incomplete").touch()
+        run_script("test.py", 1)
+        scores = json.loads(metrics.read_text(encoding="utf8"))
+        self.assertEqual(set(scores["errors"]), {"E2"})
+        self.assertEqual(set(scores["methods"]), {"E0", "E1", "E3"})
+        self.assertIn("Chưa đánh giá", (result / "report.html").read_text(encoding="utf8"))

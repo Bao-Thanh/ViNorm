@@ -30,3 +30,8 @@ dist/
 build/
 uploads/
 *.log
+
+/pretrained/*
+!/pretrained/bartpho-syllable-base/
+/pretrained/bartpho-syllable-base/*
+!/pretrained/bartpho-syllable-base/.gitkeep

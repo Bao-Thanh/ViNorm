@@ -23,7 +23,7 @@ Chọn đúng môi trường Python, cài `python -m pip install -r requirements
 - E0 đánh giá nguyên văn trên dev, chỉ lưu metrics.json.
 - E1 học từ điển. E3 huấn luyện Transformer nhỏ trong 8 epoch trước khi tải E2.
 - E2 tinh chỉnh BARTpho trong 3 epoch. Cần có quyền tải model gốc như hướng dẫn bên dưới.
-- Mỗi lần chạy thành công sẽ thay thư mục checkpoint của phương pháp tương ứng. Lỗi ở một phương pháp không ngăn chạy các phương pháp còn lại. Khi có lỗi, Summary hiển thị FAILED và chương trình trả mã 1. Nếu checkpoint cũ vẫn còn, test.py sẽ nạp bản cũ.
+- Mỗi lần chạy thành công sẽ thay thư mục checkpoint của phương pháp tương ứng. Lỗi ở một phương pháp không ngăn chạy các phương pháp còn lại. Khi có lỗi, Summary hiển thị FAILED và chương trình trả mã 1. Nếu lần train gần nhất lỗi hoặc bị ngắt, test.py báo lỗi cho phương pháp đó thay vì chấm nhầm checkpoint cũ. Chạy lại phương pháp bị lỗi để xóa cờ .incomplete tự động.
 - Để chỉ dùng các model đã tải, bấm Run ở `src/test.py` thay vì `train.py`. Nếu chỉ cần chạy lại E2 dùng `python src/train.py --method E2`.
 - Có thể sửa số epoch riêng tại `DEFAULT_EPOCHS` trong train.py. Nếu truyền --epochs khi chạy ALL thì E2 và E3 cùng dùng số epoch đó.
 
@@ -47,12 +47,16 @@ Giữ cả `config.json` và `model.safetensors` trong `checkpoints/E3/`. E3 ch�
 
 ### E2 · Tinh chỉnh BARTpho
 
-Cài requirements.txt như trên. Với [vinai/bartpho-syllable-base](https://huggingface.co/vinai/bartpho-syllable-base), đăng nhập Hugging Face và đọc điều kiện chia sẻ thông tin trước khi chấp nhận nếu đồng ý. Dùng chính tài khoản đã được cấp quyền trong terminal. Không ghi token vào mã hoặc Git.
+**Tải thủ công để chạy offline.** Đăng nhập [VinAI trên Hugging Face](https://huggingface.co/vinai/bartpho-syllable-base/tree/main), đọc điều kiện truy cập và chỉ chấp nhận nếu đồng ý. Lưu đúng bốn tệp sau trong `phase-1-normalization/pretrained/bartpho-syllable-base/`.
 
-```powershell
-python -c "from huggingface_hub import login; login()"
-python src/train.py --method E2 --device cuda --batch-size 2 --epochs 3 --test
-```
+- [config.json](https://huggingface.co/vinai/bartpho-syllable-base/resolve/main/config.json?download=true)
+- [pytorch_model.bin](https://huggingface.co/vinai/bartpho-syllable-base/resolve/main/pytorch_model.bin?download=true)
+- [dict.txt](https://huggingface.co/vinai/bartpho-syllable-base/resolve/main/dict.txt?download=true)
+- [sentencepiece.bpe.model](https://huggingface.co/vinai/bartpho-syllable-base/resolve/main/sentencepiece.bpe.model?download=true)
+
+Giữ nguyên tên và đuôi file. Bấm Run ở train.py sẽ tự đọc thư mục trên dù mở VS Code từ thư mục cha. Không cần đăng nhập terminal khi đủ file. Nếu tải dở, E2 báo tên file thiếu. Không đặt các tệp này vào checkpoints/E2/ vì đó là nơi lưu mô hình sau fine-tuning.
+
+**Tải tự động nếu muốn.** Khi thư mục trên trống hoặc chỉ có .gitkeep, chương trình dùng Hugging Face Hub. Đăng nhập một lần với tài khoản có quyền truy cập bằng `python -c "from huggingface_hub import login; login()"`. Không ghi token vào mã hoặc Git.
 
 Kiểm tra CUDA bằng `python -c "import torch; print(torch.cuda.is_available())"`. Có thể dùng --device cpu nhưng sẽ lâu. Nếu đã tải mô hình gốc về máy, dùng --base-model kèm đường dẫn thư mục để nạp cục bộ. Khi thiếu bộ nhớ giảm --batch-size xuống 1.
 
@@ -79,7 +83,9 @@ Xem [phương pháp đo](RESEARCH_DESIGN.md) và [hướng dẫn tích hợp](sr
 
 ## Kiểm tra test.jsonl và đánh giá lại mà không train
 
-Chạy từ phase-1-normalization. Mặc định dùng CPU và các checkpoint có sẵn, kèm E0 để đối chiếu. Nếu chỉ định rõ phương pháp mà chưa có checkpoint thì lệnh báo lỗi.
+Chạy từ phase-1-normalization. Bấm Run ở src/test.py để kiểm tra toàn bộ test.jsonl cho E0, E1, E2, E3. E2 và E3 tự chọn CUDA nếu có, nếu không thì dùng CPU. E0 dùng trực tiếp câu gốc. Báo cáo mặc định nằm trong `results/raw/test/E0-E1-E2-E3/report.html`.
+
+Nếu một phương pháp bị lỗi, báo cáo vẫn có kết quả các phương pháp còn lại. Bảng tổng hợp ghi rõ phương pháp chưa đánh giá, metrics.json liệt kê lỗi trong errors và tiến trình kết thúc với mã 1. Chỉ coi kết quả đầy đủ khi cả bốn mục trong Summary đều OK.
 
 ```powershell
 # Kiểm tra JSON, ID trùng, trường thiếu hoặc rỗng

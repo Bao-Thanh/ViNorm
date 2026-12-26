@@ -1,4 +1,5 @@
 """E2: BARTpho syllable fine-tuning. The exported folder is self-contained."""
+from pathlib import Path
 import torch
 from transformers import AutoModelForSeq2SeqLM, BartphoTokenizer
 from vinorm import save_json
@@ -14,7 +15,7 @@ def components(source, device, offline):
 
 
 def train_bart(train, dev, out, epochs, device, batch_size, source):
-    tok, model = components(source, device, False)
+    tok, model = components(source, device, Path(source).is_dir())
     limit = min(256, model.config.max_position_embeddings)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
     best = float("inf")

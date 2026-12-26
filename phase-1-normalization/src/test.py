@@ -34,39 +34,39 @@ def load_test(path):
     return rows
 
 
-def select_methods(requested, root):
-    selected = []
-    for method in dict.fromkeys(requested or FILES):
-        missing = [f for f in FILES[method] if not (root / method / f).is_file()]
-        if missing:
-            msg = f"{method}: thiếu {', '.join(missing)} trong {root / method}"
-            if requested:
-                raise FileNotFoundError(msg)
-            print("Bỏ qua", msg)
-        else:
-            selected.append(method)
-    if selected == ["E0"] and not requested:
-        print("Chỉ có E0 (giữ nguyên câu). Giải nén checkpoint để kiểm tra mô hình.")
-    return selected
+def predict_method(rows, method, root, device):
+    if method != "E0" and (root / f"{method}.incomplete").exists():
+        raise RuntimeError(f"Lần train {method} chưa hoàn tất. Hãy chạy lại train.py --method {method}.")
+    missing = [name for name in FILES[method] if not (root / method / name).is_file()]
+    if missing:
+        raise FileNotFoundError(f"Thiếu {', '.join(missing)} trong {root / method}")
+    if device == "auto" and method in ("E2", "E3"):
+        import torch
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    model = Normalizer(method, root=root, device=device)
+    return model.batch([row["original"] for row in rows])
 
 
 def run(rows, methods, root, device):
-    scores, predictions = {}, {}
-    inputs = [r["original"] for r in rows]
+    scores, predictions, errors = {}, {}, {}
     for method in methods:
         print(f"Đang đánh giá {method} trên {len(rows)} câu...", flush=True)
-        model = Normalizer(method, root=root, device=device)
-        predictions[method] = model.batch(inputs)
-        del model
-        stats = evaluate(rows, predictions[method])
+        try:
+            outputs = predict_method(rows, method, root, device)
+            stats = evaluate(rows, outputs)
+        except Exception as exc:
+            errors[method] = f"{type(exc).__name__}: {exc}"
+            print(f"{method} FAILED: {errors[method]}", file=sys.stderr, flush=True)
+            continue
+        predictions[method] = outputs
         scores[method] = stats
         print(f"{method} | Khớp câu: {stats['exact_match_pct']}% | "
               f"Phép sửa: {stats['edits_before']} -> {stats['edits_after']} | "
               f"Giảm (%): {stats['edit_reduction_pct'] if stats['edit_reduction_pct'] is not None else 'N/A'}")
-    return scores, predictions
+    return scores, predictions, errors
 
 
-def report(rows, scores, predictions):
+def report(rows, scores, predictions, errors):
     parts = ['''<!doctype html><html lang="vi"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ViNorm · Kiểm tra chuẩn hóa</title>
@@ -85,7 +85,11 @@ small{color:#36558d;font-weight:700}label{display:inline-block;margin:5px}
              f'<b>{len(rows):,} câu</b> · E0 giữ nguyên · E1 từ điển · E2 BARTpho · E3 Transformer nhỏ',
              '<div class="scroll"><table><tr><th>Phương pháp</th><th>Khớp câu</th>'
              '<th>Phép sửa trước → sau</th><th>Mức giảm</th><th>Câu thay đổi</th></tr>']
-    for m, s in scores.items():
+    for m in sorted(scores.keys() | errors.keys()):
+        if m in errors:
+            parts.append(f'<tr class="bad"><td>{m}</td><td colspan="4">Chưa đánh giá · {escape(errors[m])}</td></tr>')
+            continue
+        s = scores[m]
         reduction = "—" if s["edit_reduction_pct"] is None else f"{s['edit_reduction_pct']:.2f}%"
         parts.append(f"<tr><td>{m}</td><td>{s['exact_match_pct']:.2f}%</td>"
                      f"<td>{s['edits_before']} → {s['edits_after']}</td><td>{reduction}</td>"
@@ -128,14 +132,14 @@ q.oninput=f.onchange=update; update();
     return "".join(parts)
 
 
-def main():
+def main(argv=None):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--method", "--methods", dest="methods", nargs="+", type=str.upper, choices=FILES)
-    cli.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    cli.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     cli.add_argument("--limit", type=int, help="Chỉ dự đoán N dòng đầu")
     cli.add_argument("--check-only", action="store_true", help="Chỉ kiểm tra cấu trúc tệp")
     cli.add_argument("--file", type=Path, default=DATA / "test.jsonl")
-    args = cli.parse_args()
+    args = cli.parse_args(argv)
     if args.limit is not None and args.limit < 1:
         cli.error("--limit phải lớn hơn 0")
     try:
@@ -143,14 +147,17 @@ def main():
         print(f"Đã kiểm tra {len(rows)} dòng hợp lệ trong {args.file}")
         if args.check_only:
             return
-        methods = select_methods(args.methods, CHECKPOINTS)
+        methods = list(dict.fromkeys(args.methods or FILES))
         rows = rows[:args.limit]
-        scores, predictions = run(rows, methods, CHECKPOINTS, args.device)
+        scores, predictions, errors = run(rows, methods, CHECKPOINTS, args.device)
         out = PHASE / "results" / "raw" / ("preview" if args.limit else "test") / "-".join(methods)
-        save_json(out / "metrics.json", {"source": str(args.file), "methods": scores})
+        save_json(out / "metrics.json", {"source": str(args.file), "methods": scores, "errors": errors})
         page = out / "report.html"
-        page.write_text(report(rows, scores, predictions), encoding="utf8")
+        page.write_text(report(rows, scores, predictions, errors), encoding="utf8")
         print("Mở báo cáo:", page)
+        print("Summary:", " | ".join(f"{m}: {'FAILED' if m in errors else 'OK'}" for m in methods))
+        if errors:
+            raise SystemExit(1)
     except (OSError, ValueError, ImportError, RuntimeError, KeyError) as exc:
         cli.error(str(exc))
 
